@@ -1,0 +1,9 @@
+# сборка
+bin/
+obj/
+publish/
+
+# Visual Studio / Rider
+.vs/
+*.user
+*.suo

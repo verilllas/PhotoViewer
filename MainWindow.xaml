@@ -1,0 +1,186 @@
+<Window
+    x:Class="PhotoViewer.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:PhotoViewer">
+
+    <Grid x:Name="Root" AllowDrop="True" DragOver="Root_DragOver" Drop="Root_Drop">
+        <Grid.Resources>
+            <Style x:Key="PillButton" TargetType="Button">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="CornerRadius" Value="18" />
+                <Setter Property="Width" Value="44" />
+                <Setter Property="Height" Value="38" />
+                <Setter Property="Padding" Value="0" />
+            </Style>
+        </Grid.Resources>
+
+        <Grid.KeyboardAccelerators>
+            <KeyboardAccelerator Key="Left" Invoked="Prev_Invoked" />
+            <KeyboardAccelerator Key="Right" Invoked="Next_Invoked" />
+            <KeyboardAccelerator Key="Escape" Invoked="Escape_Invoked" />
+            <KeyboardAccelerator Key="F11" Invoked="Fullscreen_Invoked" />
+            <KeyboardAccelerator Key="Space" Invoked="Slideshow_Invoked" />
+            <KeyboardAccelerator Key="O" Modifiers="Control" Invoked="OpenFolder_Invoked" />
+        </Grid.KeyboardAccelerators>
+
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- ===== Заголовок окна ===== -->
+        <Grid x:Name="AppTitleBar" Grid.Row="0" Height="48" Padding="16,0,150,0" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <FontIcon Glyph="&#xE91B;" FontSize="16" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+            <TextBlock Grid.Column="1" Text="Фотоальбом" VerticalAlignment="Center"
+                       Style="{StaticResource CaptionTextBlockStyle}" />
+        </Grid>
+
+        <!-- ===== Галерея ===== -->
+        <Grid Grid.Row="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Grid Margin="24,4,24,12" ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Button Style="{StaticResource AccentButtonStyle}" Click="OpenFolder_Click" CornerRadius="8">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon Glyph="&#xED25;" FontSize="16" />
+                        <TextBlock Text="Открыть папку" />
+                    </StackPanel>
+                </Button>
+
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock x:Name="FolderText" Text="Папка не выбрана" Style="{StaticResource BodyStrongTextBlockStyle}"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="CountText" Text="" Opacity="0.6" Style="{StaticResource CaptionTextBlockStyle}" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <FontIcon Glyph="&#xE8B9;" FontSize="12" Opacity="0.6" />
+                    <Slider x:Name="SizeSlider" Width="140" Minimum="120" Maximum="360" Value="210"
+                            ValueChanged="SizeSlider_ValueChanged" />
+                    <FontIcon Glyph="&#xE8B9;" FontSize="20" Opacity="0.6" />
+                </StackPanel>
+            </Grid>
+
+            <GridView x:Name="Gallery" Grid.Row="1" Padding="20,0,20,20"
+                      SelectionMode="None" IsItemClickEnabled="True" ItemClick="Gallery_ItemClick">
+                <GridView.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <ItemsWrapGrid Orientation="Horizontal" ItemWidth="210" ItemHeight="170" />
+                    </ItemsPanelTemplate>
+                </GridView.ItemsPanel>
+                <GridView.ItemTemplate>
+                    <DataTemplate x:DataType="local:PhotoItem">
+                        <Grid Margin="4">
+                            <Border CornerRadius="10"
+                                    ToolTipService.ToolTip="{x:Bind Name}">
+                                <Border.Background>
+                                    <ImageBrush ImageSource="{x:Bind Thumb}" Stretch="UniformToFill" />
+                                </Border.Background>
+                            </Border>
+                        </Grid>
+                    </DataTemplate>
+                </GridView.ItemTemplate>
+            </GridView>
+
+            <!-- Пустое состояние -->
+            <StackPanel x:Name="EmptyState" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center"
+                        Spacing="12" Margin="0,0,0,60">
+                <FontIcon Glyph="&#xE91B;" FontSize="72" Opacity="0.35" />
+                <TextBlock x:Name="EmptyTitle" Text="Откройте папку с фотографиями"
+                           Style="{StaticResource SubtitleTextBlockStyle}" HorizontalAlignment="Center" />
+                <TextBlock Text="или просто перетащите папку / фото в окно" Opacity="0.6" HorizontalAlignment="Center" />
+            </StackPanel>
+        </Grid>
+
+        <!-- ===== Просмотр ===== -->
+        <Grid x:Name="ViewerLayer" Grid.RowSpan="2" Visibility="Collapsed" Background="#FF0B0B0C">
+            <ScrollViewer x:Name="Scroller" ZoomMode="Enabled" MinZoomFactor="1" MaxZoomFactor="8"
+                          HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"
+                          SizeChanged="Scroller_SizeChanged" ViewChanged="Scroller_ViewChanged"
+                          PointerWheelChanged="Scroller_Wheel">
+                <Image x:Name="Photo" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"
+                       DoubleTapped="Photo_DoubleTapped"
+                       PointerPressed="Photo_PointerPressed" PointerMoved="Photo_PointerMoved"
+                       PointerReleased="Photo_PointerReleased" PointerCanceled="Photo_PointerReleased"
+                       PointerCaptureLost="Photo_PointerReleased" />
+            </ScrollViewer>
+
+            <!-- Верхняя панель -->
+            <Grid x:Name="ViewerTopBar" VerticalAlignment="Top" Height="72" Padding="12,0,150,0" ColumnSpacing="8">
+                <Grid.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Color="#B3000000" Offset="0" />
+                        <GradientStop Color="#00000000" Offset="1" />
+                    </LinearGradientBrush>
+                </Grid.Background>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Button Style="{StaticResource PillButton}" VerticalAlignment="Top" Margin="0,6,0,0"
+                        Click="Back_Click" ToolTipService.ToolTip="Назад к галерее (Esc)">
+                    <FontIcon Glyph="&#xE72B;" FontSize="16" />
+                </Button>
+                <StackPanel Grid.Column="1" VerticalAlignment="Top" Margin="4,8,0,0">
+                    <TextBlock x:Name="PhotoName" Style="{StaticResource BodyStrongTextBlockStyle}"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="PhotoInfo" Opacity="0.7" Style="{StaticResource CaptionTextBlockStyle}" />
+                </StackPanel>
+                <TextBlock x:Name="CounterText" Grid.Column="2" VerticalAlignment="Top" Margin="0,14,0,0" Opacity="0.8" />
+            </Grid>
+
+            <!-- Нижняя плавающая панель -->
+            <Border HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,28"
+                    Padding="8,4" CornerRadius="24" BorderThickness="1"
+                    Background="{ThemeResource AcrylicBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource SurfaceStrokeColorDefaultBrush}">
+                <StackPanel Orientation="Horizontal" Spacing="2">
+                    <Button Style="{StaticResource PillButton}" Click="Prev_Click" ToolTipService.ToolTip="Предыдущее (←)">
+                        <FontIcon Glyph="&#xE76B;" FontSize="16" />
+                    </Button>
+                    <Button Style="{StaticResource PillButton}" Click="Slideshow_Click" ToolTipService.ToolTip="Слайд-шоу (Пробел)">
+                        <FontIcon x:Name="SlideIcon" Glyph="&#xE768;" FontSize="16" />
+                    </Button>
+                    <Button Style="{StaticResource PillButton}" Click="Next_Click" ToolTipService.ToolTip="Следующее (→)">
+                        <FontIcon Glyph="&#xE76C;" FontSize="16" />
+                    </Button>
+
+                    <Rectangle Width="1" Height="20" Margin="6,0" Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
+
+                    <Button Style="{StaticResource PillButton}" Click="ZoomOut_Click" ToolTipService.ToolTip="Уменьшить">
+                        <FontIcon Glyph="&#xE71F;" FontSize="16" />
+                    </Button>
+                    <Button Style="{StaticResource PillButton}" Width="64" Click="Fit_Click"
+                            ToolTipService.ToolTip="Вписать в окно">
+                        <TextBlock x:Name="ZoomText" Text="100%" />
+                    </Button>
+                    <Button Style="{StaticResource PillButton}" Click="ZoomIn_Click" ToolTipService.ToolTip="Увеличить">
+                        <FontIcon Glyph="&#xE8A3;" FontSize="16" />
+                    </Button>
+
+                    <Rectangle Width="1" Height="20" Margin="6,0" Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
+
+                    <Button Style="{StaticResource PillButton}" Click="Fullscreen_Click" ToolTipService.ToolTip="Полный экран (F11)">
+                        <FontIcon x:Name="FullscreenIcon" Glyph="&#xE740;" FontSize="16" />
+                    </Button>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>
